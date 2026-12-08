@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AiController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\EntryController;
 use App\Http\Controllers\Api\MediaController;
@@ -36,4 +37,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('media/urls', [MediaController::class, 'urls']);
     Route::post('media', [MediaController::class, 'store']);
     Route::delete('media/{medium}', [MediaController::class, 'destroy']);
+
+    // AI companion — opt-in per account (AI_USER_EMAILS).
+    Route::get('ai', [AiController::class, 'show']);
+    Route::put('ai/profile', [AiController::class, 'updateProfile'])->middleware('throttle:20,1');
 });

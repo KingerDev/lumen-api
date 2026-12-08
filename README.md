@@ -35,6 +35,8 @@ a R2 nemá egress poplatky. Kľúče k bucketu neopustia server.
 | `POST` | `/api/media` | potvrdenie uploadu |
 | `POST` | `/api/media/urls` | dávka čerstvých URL na čítanie |
 | `DELETE` | `/api/media/{id}` | zmaže objekt aj riadok |
+| `GET` | `/api/ai` | AI spoločník: otázky, insighty, profil |
+| `PUT` | `/api/ai/profile` | ručná úprava profilu (nová verzia) |
 
 Registračný endpoint zámerne neexistuje — účet sa vyrába cez artisan.
 
@@ -83,6 +85,26 @@ takže prerušený beh sa dá spustiť znova a nadviaže tam, kde skončil.
 
 Overené na reálnom exporte: 939 zápiskov, z toho 929 rozdelených do sekcií
 podľa šablóny, 906 s polohou, 893 s počasím.
+
+## AI spoločník
+
+Každú noc (04:00 Europe/Bratislava) `lumen:ai-day` prečíta včerajší zápisok
+spolu s profilom autora a poznámkami z posledných 14 dní a uloží krátku poznámku,
+1–3 otázky na ďalší deň a občas insight. V nedeľu o 05:00 `lumen:ai-week`
+z poznámok za týždeň prepíše profil. Profil je append-only (`ai_profiles`),
+takže každú verziu, aj ručnú úpravu z appky, sa dá vrátiť.
+
+Kľúč je len na serveri, appka si berie výsledok cez `GET /api/ai` a profil
+upravuje cez `PUT /api/ai/profile`. Zapnuté je to iba pre účty v `AI_USER_EMAILS`.
+
+Zapnutie:
+
+1. V Coolify nastav `ANTHROPIC_API_KEY` a `AI_USER_EMAILS` (pozri `.env.example`).
+2. V Coolify → Scheduled Tasks pridaj `php artisan schedule:run` s frekvenciou `* * * * *`.
+   Bez neho sa nočné behy nespustia.
+3. Nahraj úvodný profil: v appke Nastavenia → AI spoločník → Vložiť profil,
+   alebo `cat profil.md | php artisan lumen:ai-seed --email=…`.
+4. Skúšobný beh na konkrétny deň: `php artisan lumen:ai-day --date=2026-12-07`.
 
 ## Nasadenie na Coolify
 

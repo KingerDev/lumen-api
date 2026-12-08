@@ -46,4 +46,35 @@ class User extends Authenticatable
     {
         return $this->hasMany(Media::class);
     }
+
+    public function aiProfiles(): HasMany
+    {
+        return $this->hasMany(AiProfile::class);
+    }
+
+    public function aiDays(): HasMany
+    {
+        return $this->hasMany(AiDay::class);
+    }
+
+    public function aiHypotheses(): HasMany
+    {
+        return $this->hasMany(AiHypothesis::class);
+    }
+
+    /** The newest profile version, or null before one has been seeded. */
+    public function currentAiProfile(): ?AiProfile
+    {
+        return $this->aiProfiles()->latest('id')->first();
+    }
+
+    /**
+     * The AI companion sends the whole journal to Anthropic, so it is opt-in
+     * per account through AI_USER_EMAILS — never on for anyone by default.
+     */
+    public function aiEnabled(): bool
+    {
+        return config('services.anthropic.key') !== null
+            && in_array(strtolower($this->email), config('services.anthropic.users'), true);
+    }
 }

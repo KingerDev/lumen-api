@@ -52,6 +52,19 @@ return [
      * Public contact shown on /privacy and /support — App Review and GDPR both
      * need a way to reach the person behind the app.
      */
+    /*
+     * The AI companion (daily questions, insights, profile). Server-side only:
+     * the key never reaches the app. Enabled just for the listed accounts.
+     */
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('ANTHROPIC_MODEL', 'claude-opus-5-5'),
+        'users' => array_values(array_filter(array_map(
+            fn ($email) => strtolower(trim($email)),
+            explode(',', (string) env('AI_USER_EMAILS', '')),
+        ))),
+    ],
+
     'lumen' => [
         'contact_email' => env('LUMEN_CONTACT_EMAIL'),
     ],
