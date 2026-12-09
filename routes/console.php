@@ -10,8 +10,10 @@ Artisan::command('inspire', function () {
 
 /*
  * AI companion. Times are Bratislava wall-clock: entries get finished well
- * after midnight, so the nightly run waits until 04:00. Needs the scheduler
- * (`php artisan schedule:run` every minute — a Coolify Scheduled Task).
+ * after midnight, so the first run waits until 04:00, then it retries hourly
+ * until yesterday's entry has synced and been analyzed (an analyzed day is a
+ * no-op). Needs the scheduler (`php artisan schedule:run` every minute — a
+ * Coolify Scheduled Task).
  */
-Schedule::command('lumen:ai-day')->dailyAt('04:00')->timezone('Europe/Bratislava')->withoutOverlapping();
+Schedule::command('lumen:ai-day')->hourlyAt(0)->between('04:00', '23:00')->timezone('Europe/Bratislava')->withoutOverlapping();
 Schedule::command('lumen:ai-week')->weeklyOn(0, '05:00')->timezone('Europe/Bratislava')->withoutOverlapping();

@@ -28,7 +28,16 @@ class AiDay extends Command
 
         $failed = false;
 
+        // Scheduled runs repeat hourly until the day is done: the entry often
+        // reaches the server only the next morning. A day already analyzed is
+        // skipped (no API call), unless a date is given explicitly.
+        $catchUp = ! $this->option('date');
+
         foreach ($this->users() as $user) {
+            if ($catchUp && $user->aiDays()->where('day', $day)->exists()) {
+                continue;
+            }
+
             try {
                 $result = $companion->analyzeDay($user, $day);
             } catch (Throwable $e) {

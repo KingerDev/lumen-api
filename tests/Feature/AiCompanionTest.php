@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Ai\Completion;
 use App\Services\Ai\LanguageModel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -98,6 +99,20 @@ class AiCompanionTest extends TestCase
         $this->artisan('lumen:ai-day', ['--date' => '2026-12-07'])->assertSuccessful();
 
         $this->assertSame(0, $this->model->calls);
+    }
+
+    public function test_scheduled_run_analyzes_yesterday_once_then_skips(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-09 10:00', 'Europe/Bratislava'));
+        $user = $this->user();
+        $this->entry($user, '2026-12-08T22:00:00+01:00', 'Utorok');
+        $this->model->reply(['note' => 'n', 'questions' => [], 'insight' => '', 'hypotheses' => []]);
+
+        $this->artisan('lumen:ai-day')->assertSuccessful();
+        $this->artisan('lumen:ai-day')->assertSuccessful();
+
+        $this->assertSame(1, $this->model->calls);
+        $this->assertSame('2026-12-08', $user->aiDays()->sole()->day->toDateString());
     }
 
     public function test_accounts_not_listed_are_never_analysed(): void
