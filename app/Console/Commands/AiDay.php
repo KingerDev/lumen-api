@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\Ai\Companion;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Throwable;
 
 /**
@@ -33,8 +34,17 @@ class AiDay extends Command
         // skipped (no API call), unless a date is given explicitly.
         $catchUp = ! $this->option('date');
 
-        foreach ($this->users() as $user) {
+        $users = $this->users();
+        $this->line(sprintf('[%s] deň %s, účtov s AI: %d', now('Europe/Bratislava')->format('Y-m-d H:i'), $day, count($users)));
+
+        if (count($users) === 0) {
+            $this->warn('Žiadny účet s AI — skontroluj ANTHROPIC_API_KEY a AI_USER_EMAILS.');
+        }
+
+        foreach ($users as $user) {
             if ($catchUp && $user->aiDays()->where('day', $day)->exists()) {
+                $this->line("{$user->email} {$day}: už vyhodnotený.");
+
                 continue;
             }
 
@@ -51,7 +61,12 @@ class AiDay extends Command
             }
 
             if (! $result) {
-                $this->line("{$user->email} {$day}: bez zápisku alebo profilu, preskakujem.");
+                $this->line(sprintf(
+                    '%s %s: preskakujem — profil %s, zápiskov v ten deň %d.',
+                    $user->email, $day,
+                    $user->currentAiProfile() ? 'áno' : 'NIE',
+                    $companion->entriesOn($user, $day)->count(),
+                ));
 
                 continue;
             }
@@ -67,8 +82,8 @@ class AiDay extends Command
         return $failed ? self::FAILURE : self::SUCCESS;
     }
 
-    /** @return iterable<User> */
-    private function users(): iterable
+    /** @return Collection<int, User> */
+    private function users(): Collection
     {
         $emails = $this->option('email')
             ? [strtolower($this->option('email'))]

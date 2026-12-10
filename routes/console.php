@@ -15,5 +15,7 @@ Artisan::command('inspire', function () {
  * no-op). Needs the scheduler (`php artisan schedule:run` every minute — a
  * Coolify Scheduled Task).
  */
-Schedule::command('lumen:ai-day')->hourlyAt(0)->between('04:00', '23:00')->timezone('Europe/Bratislava')->withoutOverlapping();
-Schedule::command('lumen:ai-week')->weeklyOn(0, '05:00')->timezone('Europe/Bratislava')->withoutOverlapping();
+Schedule::command('lumen:ai-day')->hourlyAt(0)->between('04:00', '23:00')->timezone('Europe/Bratislava')->withoutOverlapping()
+    ->appendOutputTo(storage_path('logs/ai.log'));
+Schedule::command('lumen:ai-week')->weeklyOn(0, '05:00')->timezone('Europe/Bratislava')->withoutOverlapping()
+    ->appendOutputTo(storage_path('logs/ai.log'));
