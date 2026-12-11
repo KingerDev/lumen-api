@@ -7,6 +7,7 @@ use App\Services\Ai\Companion;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -35,7 +36,13 @@ class AiDay extends Command
         $catchUp = ! $this->option('date');
 
         $users = $this->users();
-        $this->line(sprintf('[%s] deň %s, účtov s AI: %d', now('Europe/Bratislava')->format('Y-m-d H:i'), $day, count($users)));
+        $this->line(sprintf(
+            '[%s] deň %s, účtov s AI: %d (db %s, používateľov %d, kľúč %s, AI_USER_EMAILS %d)',
+            now('Europe/Bratislava')->format('Y-m-d H:i'), $day, count($users),
+            DB::connection()->getDriverName(), User::count(),
+            filled(config('services.anthropic.key')) ? 'áno' : 'NIE',
+            count(config('services.anthropic.users')),
+        ));
 
         if (count($users) === 0) {
             $this->warn('Žiadny účet s AI — skontroluj ANTHROPIC_API_KEY a AI_USER_EMAILS.');
