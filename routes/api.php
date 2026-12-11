@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AiController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\EntryController;
+use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\SyncController;
 use App\Http\Controllers\Api\TemplateController;
@@ -41,4 +42,5 @@ Route::middleware('auth:sanctum')->group(function () {
     // AI companion — opt-in per account (AI_USER_EMAILS).
     Route::get('ai', [AiController::class, 'show']);
     Route::put('ai/profile', [AiController::class, 'updateProfile'])->middleware('throttle:20,1');
+    Route::post('health', [HealthController::class, 'store'])->middleware('throttle:30,1');
 });

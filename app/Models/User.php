@@ -62,6 +62,11 @@ class User extends Authenticatable
         return $this->hasMany(AiHypothesis::class);
     }
 
+    public function healthDays(): HasMany
+    {
+        return $this->hasMany(HealthDay::class);
+    }
+
     /** The newest profile version, or null before one has been seeded. */
     public function currentAiProfile(): ?AiProfile
     {

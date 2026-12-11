@@ -6,6 +6,7 @@ use App\Models\AiDay;
 use App\Models\AiHypothesis;
 use App\Models\AiProfile;
 use App\Models\Entry;
+use App\Models\HealthDay;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -28,6 +29,9 @@ class Companion
     /** How many earlier day notes the nightly run sees. */
     private const RECENT_NOTES = 14;
 
+    /** Days of Apple Health shown with the entry, so trends are visible. */
+    private const HEALTH_DAYS = 7;
+
     private const MAX_QUESTIONS = 3;
 
     public function __construct(private LanguageModel $model) {}
@@ -48,9 +52,14 @@ class Companion
         $previous = $user->aiDays()->where('day', '<', $day)->orderByDesc('day')->limit(self::RECENT_NOTES)->get();
         $hypotheses = $user->aiHypotheses()->whereIn('status', ['open'])->orderBy('key')->get();
 
+        $health = $user->healthDays()
+            ->whereBetween('day', [Carbon::parse($day)->subDays(self::HEALTH_DAYS - 1)->toDateString(), $day])
+            ->orderBy('day')
+            ->get();
+
         $completion = $this->model->complete(
             system: $this->dailySystemPrompt(),
-            user: $this->dailyInput($profile, $previous, $hypotheses, $entries, $day),
+            user: $this->dailyInput($profile, $previous, $hypotheses, $entries, $day, $health),
             schema: $this->dailySchema(),
         );
 
@@ -195,11 +204,13 @@ class Companion
 
         hypotheses — len zmeny: nová hypotéza, posun dôkazov alebo zmena stavu (open, confirmed, refuted, dropped). key je krátky stabilný slug (napr. spanok-nalada); pri existujúcej použi jej key. Ak zatiaľ žiadne hypotézy nemáš, založ ich z tabuľky v profile. Potvrdená alebo vyvrátená až po niekoľkých dňoch zhodných dát, nie po jednom.
 
+        Ak je v podkladoch sekcia Apple Health, sú to merané fakty z jeho telefónu a hodiniek (spánok, kroky, tréningy, pokojový tep, HRV). Na to, čo v nich je, sa nepýtaj; použi ich pri hypotézach a súvislostiach so zápiskami (napr. spánok a nálada, pohyb a energia). Tep a HRV porovnávaj len s jeho vlastnými hodnotami z ostatných dní, nie s normami. Keď údaje chýbajú, neznamená to nič.
+
         Hranice: nemoralizuj (sladké, nákupy, mobil), nediagnostikuj, nehraj terapeuta. Do vzťahu so Sandrou ani do tém, ktoré sám nechce rozpisovať, netlač. Ak sa niekoľko dní za sebou objavuje úzkosť, vyčerpanie alebo „bojujem sám so sebou“, povedz to v insight priamo a jednoducho a spýtaj sa, či o tom chce s niekým hovoriť. Pravidlá v profile (sekcia „Ako píše a ako sa ho pýtať“) majú prednosť.
         PROMPT;
     }
 
-    private function dailyInput(AiProfile $profile, Collection $previous, Collection $hypotheses, Collection $entries, string $day): string
+    private function dailyInput(AiProfile $profile, Collection $previous, Collection $hypotheses, Collection $entries, string $day, Collection $health): string
     {
         $parts = ["# Profil\n\n".$profile->content];
 
@@ -220,7 +231,52 @@ class Companion
         $parts[] = "# Dnešný zápisok ({$day}, ".Carbon::parse($day)->locale('sk')->dayName.")\n\n"
             .$entries->map(fn (Entry $e) => $this->formatEntry($e))->implode("\n\n");
 
+        if ($health->isNotEmpty()) {
+            $parts[] = "# Apple Health (posledné dni; spánok = noc, ktorá skončila ráno toho dňa)\n\n"
+                .$health->map(fn (HealthDay $h) => $this->formatHealth($h))->implode("\n");
+        }
+
         return implode("\n\n", $parts);
+    }
+
+    private function formatHealth(HealthDay $health): string
+    {
+        $d = $health->data;
+        $duration = fn (int $min) => intdiv($min, 60).' h '.($min % 60).' min';
+        $bits = [];
+
+        if ($sleep = $d['sleep'] ?? null) {
+            $detail = array_filter([
+                isset($sleep['bedtime'], $sleep['wake']) ? "{$sleep['bedtime']}–{$sleep['wake']}" : null,
+                isset($sleep['deepMin']) ? 'hlboký '.$duration($sleep['deepMin']) : null,
+                isset($sleep['remMin']) ? 'REM '.$duration($sleep['remMin']) : null,
+                isset($sleep['awakeMin']) ? 'hore '.$sleep['awakeMin'].' min' : null,
+            ]);
+            $total = $sleep['asleepMin'] ?? $sleep['inBedMin'] ?? null;
+            if ($total !== null) {
+                $bits[] = 'spánok '.$duration($total).($detail ? ' ('.implode(', ', $detail).')' : '');
+            }
+        }
+
+        if (isset($d['steps'])) {
+            $bits[] = number_format($d['steps'], 0, ',', ' ').' krokov';
+        }
+        if (isset($d['activeKcal'])) {
+            $bits[] = "aktívne {$d['activeKcal']} kcal";
+        }
+        if (isset($d['restingHr'])) {
+            $bits[] = "pokojový tep {$d['restingHr']}";
+        }
+        if (isset($d['hrv'])) {
+            $bits[] = "HRV {$d['hrv']} ms";
+        }
+        if (! empty($d['workouts'])) {
+            $bits[] = 'tréningy: '.collect($d['workouts'])->map(fn ($w) => "{$w['type']} {$w['minutes']} min")->implode(', ');
+        }
+
+        $day = $health->day->toDateString().' ('.$health->day->locale('sk')->dayName.')';
+
+        return "- {$day}: ".($bits ? implode(', ', $bits) : 'bez údajov');
     }
 
     /** @return array<string, mixed> */

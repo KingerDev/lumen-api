@@ -41,6 +41,8 @@ class AiController extends Controller
                 ->limit(self::INSIGHTS)
                 ->get()
                 ->map(fn (AiDay $d) => ['day' => $d->day->toDateString(), 'text' => $d->insight]),
+            // Newest Apple Health day the server has, so the app can show that it arrives.
+            'healthLastDay' => $user->healthDays()->max('day'),
         ]);
     }
 

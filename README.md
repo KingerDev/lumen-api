@@ -37,6 +37,7 @@ a R2 nemá egress poplatky. Kľúče k bucketu neopustia server.
 | `DELETE` | `/api/media/{id}` | zmaže objekt aj riadok |
 | `GET` | `/api/ai` | AI spoločník: otázky, insighty, profil |
 | `PUT` | `/api/ai/profile` | ručná úprava profilu (nová verzia) |
+| `POST` | `/api/health` | denné súhrny z Apple Health (len s AI spoločníkom) |
 
 Registračný endpoint zámerne neexistuje — účet sa vyrába cez artisan.
 
@@ -94,7 +95,7 @@ spolu s profilom autora a poznámkami z posledných 14 dní a uloží krátku po
 z poznámok za týždeň prepíše profil. Profil je append-only (`ai_profiles`),
 takže každú verziu, aj ručnú úpravu z appky, sa dá vrátiť.
 
-Kľúč je len na serveri, appka si berie výsledok cez `GET /api/ai` a profil
+Kľúč je len na serveri, appka si berie výsledok cez `GET /api/ai` a profil Appka môže posielať aj denné súhrny z Apple Health (spánok, kroky, tréningy, pokojový tep, HRV) — nočný beh ich dostane spolu so zápiskom (tabuľka `health_days`).
 upravuje cez `PUT /api/ai/profile`. Zapnuté je to iba pre účty v `AI_USER_EMAILS`.
 
 Zapnutie:

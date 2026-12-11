@@ -115,6 +115,46 @@ class AiCompanionTest extends TestCase
         $this->assertSame('2026-12-08', $user->aiDays()->sole()->day->toDateString());
     }
 
+    public function test_health_summaries_are_stored_and_shown_to_the_nightly_run(): void
+    {
+        $user = $this->user();
+        $this->entry($user, '2026-12-07T21:00:00+01:00', 'Pondelok');
+
+        $this->postJson('/api/health', ['days' => [
+            ['day' => '2026-12-06', 'steps' => 3000],
+            ['day' => '2026-12-07', 'sleep' => ['asleepMin' => 425, 'bedtime' => '23:50', 'wake' => '07:15', 'deepMin' => null],
+                'steps' => 8432, 'hrv' => 41, 'workouts' => [['type' => 'running', 'minutes' => 32]], 'bogus' => 'x'],
+        ]])->assertOk()->assertJsonPath('stored', 2);
+
+        // Re-sending a day overwrites it: sleep arrives the morning after.
+        $this->postJson('/api/health', ['days' => [
+            ['day' => '2026-12-07', 'sleep' => ['asleepMin' => 425, 'bedtime' => '23:50', 'wake' => '07:15'],
+                'steps' => 9001, 'hrv' => 41, 'workouts' => [['type' => 'running', 'minutes' => 32]]],
+        ]])->assertOk();
+
+        $stored = $user->healthDays()->where('day', '2026-12-07')->sole()->data;
+        $this->assertSame(9001, $stored['steps']);
+        $this->assertArrayNotHasKey('bogus', $stored);
+        $this->assertArrayNotHasKey('deepMin', $stored['sleep']);
+
+        $this->getJson('/api/ai')->assertJsonPath('healthLastDay', '2026-12-07');
+
+        $this->model->reply(['note' => 'n', 'questions' => [], 'insight' => '', 'hypotheses' => []]);
+        $this->artisan('lumen:ai-day', ['--date' => '2026-12-07'])->assertSuccessful();
+
+        $this->assertStringContainsString('spánok 7 h 5 min (23:50–07:15)', $this->model->lastUser);
+        $this->assertStringContainsString('9 001 krokov', $this->model->lastUser);
+        $this->assertStringContainsString('tréningy: running 32 min', $this->model->lastUser);
+        $this->assertStringContainsString('3 000 krokov', $this->model->lastUser);
+    }
+
+    public function test_health_is_refused_for_accounts_without_the_companion(): void
+    {
+        Sanctum::actingAs($this->user('iny@lumen.test'));
+
+        $this->postJson('/api/health', ['days' => [['day' => '2026-12-07', 'steps' => 1]]])->assertForbidden();
+    }
+
     public function test_accounts_not_listed_are_never_analysed(): void
     {
         $other = $this->user('iny@lumen.test');
