@@ -95,8 +95,8 @@ spolu s profilom autora a poznámkami z posledných 14 dní a uloží krátku po
 z poznámok za týždeň prepíše profil. Profil je append-only (`ai_profiles`),
 takže každú verziu, aj ručnú úpravu z appky, sa dá vrátiť.
 
-Kľúč je len na serveri, appka si berie výsledok cez `GET /api/ai` a profil Appka môže posielať aj denné súhrny z Apple Health (spánok, kroky, tréningy, pokojový tep, HRV) — nočný beh ich dostane spolu so zápiskom (tabuľka `health_days`).
-upravuje cez `PUT /api/ai/profile`. Zapnuté je to iba pre účty v `AI_USER_EMAILS`.
+Kľúč je len na serveri, appka si berie výsledok cez `GET /api/ai` a profil
+upravuje cez `PUT /api/ai/profile`. Zapnuté je to iba pre účty v `AI_USER_EMAILS`. Appka môže posielať aj denné súhrny z Apple Health (spánok, kroky, tréningy, pokojový tep, HRV) — nočný beh ich dostane spolu so zápiskom (tabuľka `health_days`).
 
 Zapnutie:
 
