@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\HealthDay;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -10,10 +11,28 @@ use Illuminate\Support\Arr;
 /**
  * Apple Health summaries for the AI companion. HealthKit lives only on the
  * phone, so the app pushes a rolling week of daily summaries after each sync.
- * Stored only for accounts with the companion on: nothing else reads them.
+ * Stored only for accounts with the companion on. Read by the companion and,
+ * through index(), by the account's own clients.
  */
 class HealthController extends Controller
 {
+    /** Stored daily summaries, oldest first; both bounds are inclusive local days. */
+    public function index(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'from' => ['sometimes', 'date_format:Y-m-d'],
+            'to' => ['sometimes', 'date_format:Y-m-d'],
+        ]);
+
+        $days = $request->user()->healthDays()
+            ->when($validated['from'] ?? null, fn ($query, $from) => $query->where('day', '>=', $from))
+            ->when($validated['to'] ?? null, fn ($query, $to) => $query->where('day', '<=', $to))
+            ->orderBy('day')
+            ->get();
+
+        return response()->json(['days' => $days->map(fn (HealthDay $d) => ['day' => $d->day->toDateString(), ...$d->data])]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         abort_unless($request->user()->aiEnabled(), 403, 'AI spoločník nie je zapnutý.');

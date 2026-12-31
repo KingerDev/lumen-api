@@ -37,6 +37,7 @@ a R2 nemá egress poplatky. Kľúče k bucketu neopustia server.
 | `DELETE` | `/api/media/{id}` | zmaže objekt aj riadok |
 | `GET` | `/api/ai` | AI spoločník: otázky, insighty, profil |
 | `PUT` | `/api/ai/profile` | ručná úprava profilu (nová verzia) |
+| `GET` | `/api/health?from=&to=` | uložené denné súhrny z Apple Health, od najstaršieho |
 | `POST` | `/api/health` | denné súhrny z Apple Health (len s AI spoločníkom) |
 
 Registračný endpoint zámerne neexistuje — účet sa vyrába cez artisan.

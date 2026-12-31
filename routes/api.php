@@ -42,5 +42,6 @@ Route::middleware('auth:sanctum')->group(function () {
     // AI companion — opt-in per account (AI_USER_EMAILS).
     Route::get('ai', [AiController::class, 'show']);
     Route::put('ai/profile', [AiController::class, 'updateProfile'])->middleware('throttle:20,1');
+    Route::get('health', [HealthController::class, 'index']);
     Route::post('health', [HealthController::class, 'store'])->middleware('throttle:30,1');
 });

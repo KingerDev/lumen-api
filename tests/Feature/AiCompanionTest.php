@@ -155,6 +155,31 @@ class AiCompanionTest extends TestCase
         $this->postJson('/api/health', ['days' => [['day' => '2026-12-07', 'steps' => 1]]])->assertForbidden();
     }
 
+    public function test_health_summaries_are_returned_only_to_their_owner_within_the_asked_days(): void
+    {
+        $other = $this->user('iny@lumen.test');
+        $other->healthDays()->create(['day' => '2026-12-06', 'data' => ['steps' => 7]]);
+        $user = $this->user();
+        foreach (['2026-12-07' => 300, '2026-12-05' => 100, '2026-12-06' => 200] as $day => $steps) {
+            $user->healthDays()->create(['day' => $day, 'data' => ['steps' => $steps]]);
+        }
+
+        Sanctum::actingAs($user);
+        $this->getJson('/api/health')->assertOk()->assertExactJson(['days' => [
+            ['day' => '2026-12-05', 'steps' => 100],
+            ['day' => '2026-12-06', 'steps' => 200],
+            ['day' => '2026-12-07', 'steps' => 300],
+        ]]);
+        $this->getJson('/api/health?from=2026-12-06&to=2026-12-06')->assertOk()
+            ->assertExactJson(['days' => [['day' => '2026-12-06', 'steps' => 200]]]);
+        $this->getJson('/api/health?from=vcera')->assertUnprocessable()->assertJsonValidationErrors('from');
+    }
+
+    public function test_health_summaries_need_a_login(): void
+    {
+        $this->getJson('/api/health')->assertUnauthorized();
+    }
+
     public function test_accounts_not_listed_are_never_analysed(): void
     {
         $other = $this->user('iny@lumen.test');
