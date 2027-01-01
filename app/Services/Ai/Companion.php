@@ -34,7 +34,7 @@ class Companion
 
     private const MAX_QUESTIONS = 3;
 
-    public function __construct(private LanguageModel $model) {}
+    public function __construct(private LanguageModel $model, private JournalFormatter $format) {}
 
     /**
      * Analyses one local calendar day. Returns null when nothing was written
@@ -163,30 +163,6 @@ class Companion
         ]);
     }
 
-    private function formatEntry(Entry $entry): string
-    {
-        $local = $entry->localDate();
-        $lines = ['### '.$local->format('Y-m-d H:i').($entry->template_name ? " ({$entry->template_name})" : '')];
-
-        if ($entry->place_name || $entry->locality_name) {
-            $lines[] = 'Miesto: '.($entry->locality_name ?: $entry->place_name);
-        }
-
-        $sections = collect($entry->sections ?? [])->filter(fn ($s) => trim($s['value'] ?? '') !== '');
-
-        if ($sections->isNotEmpty()) {
-            foreach ($sections as $s) {
-                $lines[] = "- {$s['label']}: ".trim($s['value']);
-            }
-        } elseif (trim($entry->text) !== '') {
-            // Templated entries mirror their sections into text; free-form ones
-            // have only text.
-            $lines[] = trim($entry->text);
-        }
-
-        return implode("\n", $lines);
-    }
-
     private function dailySystemPrompt(): string
     {
         return <<<'PROMPT'
@@ -229,54 +205,14 @@ class Companion
             : collect($asked->questions)->map(fn ($q) => "- {$q['text']} (prečo: {$q['why']})")->implode("\n"));
 
         $parts[] = "# Dnešný zápisok ({$day}, ".Carbon::parse($day)->locale('sk')->dayName.")\n\n"
-            .$entries->map(fn (Entry $e) => $this->formatEntry($e))->implode("\n\n");
+            .$entries->map(fn (Entry $e) => $this->format->entry($e))->implode("\n\n");
 
         if ($health->isNotEmpty()) {
             $parts[] = "# Apple Health (posledné dni; spánok = noc, ktorá skončila ráno toho dňa)\n\n"
-                .$health->map(fn (HealthDay $h) => $this->formatHealth($h))->implode("\n");
+                .$health->map(fn (HealthDay $h) => $this->format->health($h))->implode("\n");
         }
 
         return implode("\n\n", $parts);
-    }
-
-    private function formatHealth(HealthDay $health): string
-    {
-        $d = $health->data;
-        $duration = fn (int $min) => intdiv($min, 60).' h '.($min % 60).' min';
-        $bits = [];
-
-        if ($sleep = $d['sleep'] ?? null) {
-            $detail = array_filter([
-                isset($sleep['bedtime'], $sleep['wake']) ? "{$sleep['bedtime']}–{$sleep['wake']}" : null,
-                isset($sleep['deepMin']) ? 'hlboký '.$duration($sleep['deepMin']) : null,
-                isset($sleep['remMin']) ? 'REM '.$duration($sleep['remMin']) : null,
-                isset($sleep['awakeMin']) ? 'hore '.$sleep['awakeMin'].' min' : null,
-            ]);
-            $total = $sleep['asleepMin'] ?? $sleep['inBedMin'] ?? null;
-            if ($total !== null) {
-                $bits[] = 'spánok '.$duration($total).($detail ? ' ('.implode(', ', $detail).')' : '');
-            }
-        }
-
-        if (isset($d['steps'])) {
-            $bits[] = number_format($d['steps'], 0, ',', ' ').' krokov';
-        }
-        if (isset($d['activeKcal'])) {
-            $bits[] = "aktívne {$d['activeKcal']} kcal";
-        }
-        if (isset($d['restingHr'])) {
-            $bits[] = "pokojový tep {$d['restingHr']}";
-        }
-        if (isset($d['hrv'])) {
-            $bits[] = "HRV {$d['hrv']} ms";
-        }
-        if (! empty($d['workouts'])) {
-            $bits[] = 'tréningy: '.collect($d['workouts'])->map(fn ($w) => "{$w['type']} {$w['minutes']} min")->implode(', ');
-        }
-
-        $day = $health->day->toDateString().' ('.$health->day->locale('sk')->dayName.')';
-
-        return "- {$day}: ".($bits ? implode(', ', $bits) : 'bez údajov');
     }
 
     /** @return array<string, mixed> */

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AiController;
+use App\Http\Controllers\Api\AiYearController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\EntryController;
 use App\Http\Controllers\Api\HealthController;
@@ -42,6 +43,12 @@ Route::middleware('auth:sanctum')->group(function () {
     // AI companion — opt-in per account (AI_USER_EMAILS).
     Route::get('ai', [AiController::class, 'show']);
     Route::put('ai/profile', [AiController::class, 'updateProfile'])->middleware('throttle:20,1');
+    // Own throttle prefix: without one all limits share a single per-user
+    // counter, and the app sends a year of Health right before starting.
+    Route::get('ai/years', [AiYearController::class, 'index']);
+    Route::post('ai/years/{year}', [AiYearController::class, 'start'])->whereNumber('year')->middleware('throttle:20,1,ai-years');
+    Route::put('ai/years/{year}/answers', [AiYearController::class, 'answer'])->whereNumber('year')->middleware('throttle:20,1,ai-years');
+    Route::put('ai/years/{year}/capsule', [AiYearController::class, 'capsule'])->whereNumber('year')->middleware('throttle:20,1,ai-years');
     Route::get('health', [HealthController::class, 'index']);
     Route::post('health', [HealthController::class, 'store'])->middleware('throttle:30,1');
 });

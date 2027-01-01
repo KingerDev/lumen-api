@@ -62,6 +62,11 @@ class User extends Authenticatable
         return $this->hasMany(AiHypothesis::class);
     }
 
+    public function aiYears(): HasMany
+    {
+        return $this->hasMany(AiYear::class);
+    }
+
     public function healthDays(): HasMany
     {
         return $this->hasMany(HealthDay::class);

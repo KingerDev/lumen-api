@@ -19,3 +19,10 @@ Schedule::command('lumen:ai-day')->hourlyAt(0)->between('04:00', '23:00')->timez
     ->appendOutputTo(storage_path('logs/ai.log'));
 Schedule::command('lumen:ai-week')->weeklyOn(0, '05:00')->timezone('Europe/Bratislava')->withoutOverlapping()
     ->appendOutputTo(storage_path('logs/ai.log'));
+
+/*
+ * Yearly reviews the app has asked for. In the background, so the minutes the
+ * model takes never hold up the runs above (or the scheduler task itself).
+ */
+Schedule::command('lumen:ai-year')->everyMinute()->withoutOverlapping(30)->runInBackground()
+    ->appendOutputTo(storage_path('logs/ai.log'));

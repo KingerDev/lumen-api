@@ -37,6 +37,10 @@ a R2 nemá egress poplatky. Kľúče k bucketu neopustia server.
 | `DELETE` | `/api/media/{id}` | zmaže objekt aj riadok |
 | `GET` | `/api/ai` | AI spoločník: otázky, insighty, profil |
 | `PUT` | `/api/ai/profile` | ručná úprava profilu (nová verzia) |
+| `GET` | `/api/ai/years` | ročné súhrny a ich stav |
+| `POST` | `/api/ai/years/{rok}` | vyžiada súhrn skončeného roka (alebo zopakuje zlyhaný krok) |
+| `PUT` | `/api/ai/years/{rok}/answers` | odpovede na otázky, potom sa píše rozbor |
+| `PUT` | `/api/ai/years/{rok}/capsule` | odkaz do budúceho súhrnu, do 1. 1. zapečatený |
 | `GET` | `/api/health?from=&to=` | uložené denné súhrny z Apple Health, od najstaršieho |
 | `POST` | `/api/health` | denné súhrny z Apple Health (len s AI spoločníkom) |
 
@@ -98,6 +102,15 @@ takže každú verziu, aj ručnú úpravu z appky, sa dá vrátiť.
 
 Kľúč je len na serveri, appka si berie výsledok cez `GET /api/ai` a profil
 upravuje cez `PUT /api/ai/profile`. Zapnuté je to iba pre účty v `AI_USER_EMAILS`. Appka môže posielať aj denné súhrny z Apple Health (spánok, kroky, tréningy, pokojový tep, HRV) — nočný beh ich dostane spolu so zápiskom (tabuľka `health_days`).
+
+### Ročný súhrn
+
+Appka si ho vyžiada po skončení roka. Ide na dva kroky (`App\Services\Ai\YearReview`):
+model prečíta celý rok a položí asi 5 otázok, a keď na ne používateľ odpovie (alebo
+ich preskočí), prečíta rok znova a napíše rozbor. HTTP požiadavka krok len zaradí
+(`ai_years.status`), spúšťa ho `lumen:ai-year` zo schedulera každú minútu. Počty
+ráta server, dni a citát z odpovede modelu sa pred uložením overia oproti zápiskom.
+Zlyhaný krok sa zopakuje raz, potom čaká na ťuknutie v appke.
 
 Zapnutie:
 

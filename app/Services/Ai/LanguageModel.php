@@ -11,6 +11,7 @@ interface LanguageModel
 {
     /**
      * @param  array<string, mixed>|null  $schema  JSON Schema the reply must match, or null for free text
+     * @param  'low'|'medium'|'high'  $effort  how hard the model thinks before it answers
      */
-    public function complete(string $system, string $user, ?array $schema = null, int $maxTokens = 16000): Completion;
+    public function complete(string $system, string $user, ?array $schema = null, int $maxTokens = 16000, string $effort = 'medium'): Completion;
 }

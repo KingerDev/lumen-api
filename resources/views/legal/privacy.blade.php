@@ -27,7 +27,7 @@
     </ul>
 
     <h2>AI spoločník</h2>
-    <p>AI spoločník je voliteľná funkcia, ktorá sa zapína pre konkrétny účet. Keď je zapnutá, server raz denne pošle tvoj zápisok, tvoj profil, krátke poznámky z predošlých dní a súhrny z Apple Health (ak si ich povolil) službe Anthropic (model Claude) a späť dostane otázky na ďalší deň, občasný postreh a návrh úpravy profilu. Anthropic údaje spracúva len na vytvorenie odpovede a nepoužíva ich na trénovanie svojich modelov. Údaje z Apple Health sa nepoužívajú na reklamu ani sa nikomu inému neposkytujú.</p>
+    <p>AI spoločník je voliteľná funkcia, ktorá sa zapína pre konkrétny účet. Keď je zapnutá, server raz denne pošle tvoj zápisok, tvoj profil, krátke poznámky z predošlých dní a súhrny z Apple Health (ak si ich povolil) službe Anthropic (model Claude) a späť dostane otázky na ďalší deň, občasný postreh a návrh úpravy profilu. Ak si v appke vyžiadaš ročný súhrn, server rovnako pošle všetky zápisky z daného roka, tvoje odpovede na otázky k nemu a súhrny z Apple Health za ten rok (ak si ich povolil); bez tvojho vyžiadania sa to nestane. Anthropic údaje spracúva len na vytvorenie odpovede a nepoužíva ich na trénovanie svojich modelov. Údaje z Apple Health sa nepoužívajú na reklamu ani sa nikomu inému neposkytujú.</p>
 
     <h2>Čo zostáva len v tvojom telefóne</h2>
     <p>PIN (uložený ako hash v Keychaine), Face ID / Touch ID (overuje ich iOS, Lumen k biometrickým údajom nemá prístup) a nastavenia appky. Na server sa nikdy neposielajú. Rovnako jednotlivé záznamy z Apple Health — na server idú len denné súhrny uvedené vyššie.</p>
@@ -84,7 +84,7 @@
     </ul>
 
     <h2>AI companion</h2>
-    <p>The AI companion is an optional feature enabled per account. When it is on, the server sends your entry, your profile, short notes from previous days and Apple Health summaries (if you allowed them) to Anthropic (the Claude model) once a day, and receives questions for the next day, an occasional insight and a suggested profile update. Anthropic processes the data only to produce the response and doesn’t use it to train its models. Apple Health data is never used for advertising or shared with anyone else.</p>
+    <p>The AI companion is an optional feature enabled per account. When it is on, the server sends your entry, your profile, short notes from previous days and Apple Health summaries (if you allowed them) to Anthropic (the Claude model) once a day, and receives questions for the next day, an occasional insight and a suggested profile update. If you ask for a yearly review in the app, the server likewise sends all entries from that year, your answers to its questions and that year’s Apple Health summaries (if you allowed them); this never happens unless you ask for it. Anthropic processes the data only to produce the response and doesn’t use it to train its models. Apple Health data is never used for advertising or shared with anyone else.</p>
 
     <h2>What stays on your phone only</h2>
     <p>Your passcode (stored as a hash in the Keychain), Face ID / Touch ID (handled by iOS — Lumen has no access to biometric data) and app settings. These are never sent to the server. Neither are individual Apple Health records — only the daily summaries listed above.</p>

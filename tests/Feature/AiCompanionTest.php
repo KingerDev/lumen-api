@@ -238,7 +238,7 @@ class FakeLanguageModel implements LanguageModel
         $this->next = $text;
     }
 
-    public function complete(string $system, string $user, ?array $schema = null, int $maxTokens = 16000): Completion
+    public function complete(string $system, string $user, ?array $schema = null, int $maxTokens = 16000, string $effort = 'medium'): Completion
     {
         $this->calls++;
         $this->lastUser = $user;
